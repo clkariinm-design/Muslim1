@@ -51,6 +51,8 @@ import com.nuur.muslim.audio.PlaybackUiState
 import com.nuur.muslim.data.local.AudioRepeatMode
 import com.nuur.muslim.domain.RecitersCatalog
 import com.nuur.muslim.localization.AppStrings
+import com.nuur.muslim.ui.theme.LocalMuslimColors
+import com.nuur.muslim.ui.theme.NuurRadius
 
 @Composable
 fun IslamicNumberMedallion(
@@ -58,8 +60,10 @@ fun IslamicNumberMedallion(
     modifier: Modifier = Modifier,
     size: Dp = 42.dp
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val ext = LocalMuslimColors.current
+    val strokeColor = MaterialTheme.colorScheme.primary
+    val fillColor = MaterialTheme.colorScheme.primaryContainer
+    val centerTint = ext.goldAccent
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
@@ -68,22 +72,22 @@ fun IslamicNumberMedallion(
             val side = this.size.minDimension * 0.68f
             val topLeft = Offset((this.size.width - side) / 2f, (this.size.height - side) / 2f)
             drawRect(
-                color = surface,
+                color = fillColor,
                 topLeft = topLeft,
                 size = Size(side, side)
             )
             drawRect(
-                color = primary,
+                color = strokeColor,
                 topLeft = topLeft,
                 size = Size(side, side),
-                style = Stroke(width = 2.5f)
+                style = Stroke(width = 2.dp.toPx())
             )
             rotate(45f) {
                 drawRect(
-                    color = primary,
+                    color = centerTint.copy(alpha = 0.75f),
                     topLeft = topLeft,
                     size = Size(side, side),
-                    style = Stroke(width = 2.5f)
+                    style = Stroke(width = 1.6.dp.toPx())
                 )
             }
         }
@@ -98,7 +102,8 @@ fun IslamicNumberMedallion(
 
 @Composable
 fun GoldOrnamentalDivider(modifier: Modifier = Modifier) {
-    val outline = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val gold = LocalMuslimColors.current.goldAccent
+    val outline = gold.copy(alpha = 0.35f)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -108,7 +113,7 @@ fun GoldOrnamentalDivider(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .padding(horizontal = 10.dp)
                 .size(6.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                .background(gold, CircleShape)
         )
         HorizontalDivider(modifier = Modifier.weight(1f), color = outline)
     }
@@ -131,17 +136,18 @@ fun MiniAudioPlayerBar(
 ) {
     if (!audioState.isActive && audioState.lastFailedSurahNumber == null) return
     val reciter = RecitersCatalog.findById(audioState.reciterId)
+    val ext = LocalMuslimColors.current
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag("mini_audio_player"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(NuurRadius.lg),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             if (audioState.isActive) {
@@ -170,6 +176,7 @@ fun MiniAudioPlayerBar(
                         Text(
                             text = "${audioState.currentSurahName} • ${audioState.currentSurahNumber}:${audioState.currentAyahNumber}",
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -194,20 +201,20 @@ fun MiniAudioPlayerBar(
                         onClick = onTogglePlayPause,
                         modifier = Modifier
                             .size(48.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            .background(ext.emeraldActionBg, CircleShape)
                             .testTag("audio_play_pause_button")
                     ) {
                         if (audioState.isBuffering) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = ext.emeraldActionContent
                             )
                         } else {
                             Icon(
                                 imageVector = if (audioState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (audioState.isPlaying) strings.pause else strings.playAyah,
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = ext.emeraldActionContent
                             )
                         }
                     }

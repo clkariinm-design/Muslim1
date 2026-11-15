@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Backup
@@ -32,8 +33,10 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Translate
@@ -72,6 +75,7 @@ import com.nuur.muslim.data.local.UserSettings
 import com.nuur.muslim.domain.RecitersCatalog
 import com.nuur.muslim.localization.AppLanguage
 import com.nuur.muslim.localization.AppStrings
+import com.nuur.muslim.ui.components.IslamicStarEmblem
 import com.nuur.muslim.ui.theme.AppThemeMode
 import com.nuur.muslim.ui.theme.ReadingTheme
 
@@ -95,7 +99,12 @@ fun SettingsScreen(
     onExportBackup: () -> Unit = {},
     onImportBackup: () -> Unit = {},
     backupFeedback: String? = null,
-    onOpenLocationSettings: (() -> Unit)? = null
+    onOpenLocationSettings: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    onOpenLanguage: (() -> Unit)? = null,
+    onOpenDownloadManager: (() -> Unit)? = null,
+    onOpenNotifications: (() -> Unit)? = null,
+    onOpenAbout: (() -> Unit)? = null
 ) {
     var reciterExpanded by remember { mutableStateOf(false) }
     var sourcesExpanded by remember { mutableStateOf(false) }
@@ -113,33 +122,54 @@ fun SettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
                 .testTag("settings_lazy_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Compact Luxury Header
+            // Compact Muslim1 Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings.settingsTitle,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = strings.settingsSubtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (onBack != null) {
+                            androidx.compose.material3.IconButton(
+                                onClick = onBack,
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = strings.close,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        } else {
+                            IslamicStarEmblem(size = 24.dp, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.settingsTitle,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = strings.settingsSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
@@ -483,6 +513,49 @@ fun SettingsScreen(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = strings.selectCity,
                                 tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4b. Dedicated Screens for Language, Notifications, Downloads & About
+            if (onOpenLanguage != null || onOpenNotifications != null || onOpenDownloadManager != null || onOpenAbout != null) {
+                item {
+                    SettingsSectionCard(
+                        icon = Icons.Default.Tune,
+                        title = strings.moreHubTitle
+                    ) {
+                        onOpenLanguage?.let { openLang ->
+                            SettingsNavigationRow(
+                                icon = Icons.Default.Language,
+                                title = strings.languageSelectionTitle,
+                                subtitle = settings.language.nativeName,
+                                onClick = openLang
+                            )
+                        }
+                        onOpenNotifications?.let { openNotif ->
+                            SettingsNavigationRow(
+                                icon = Icons.Default.Notifications,
+                                title = strings.notificationsTitle,
+                                subtitle = strings.prayerRemindersLabel,
+                                onClick = openNotif
+                            )
+                        }
+                        onOpenDownloadManager?.let { openDl ->
+                            SettingsNavigationRow(
+                                icon = Icons.Default.Download,
+                                title = strings.downloadManagerTitle,
+                                subtitle = strings.offlineTab,
+                                onClick = openDl
+                            )
+                        }
+                        onOpenAbout?.let { openAbout ->
+                            SettingsNavigationRow(
+                                icon = Icons.Default.Info,
+                                title = strings.aboutTitle,
+                                subtitle = strings.brandTagline,
+                                onClick = openAbout
                             )
                         }
                     }

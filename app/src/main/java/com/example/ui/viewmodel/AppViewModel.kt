@@ -22,6 +22,7 @@ import com.nuur.muslim.data.local.SurahEntity
 import com.nuur.muslim.data.local.UserSettings
 import com.nuur.muslim.data.repository.QuranRepository
 import com.nuur.muslim.data.repository.SearchResults
+import com.nuur.muslim.data.repository.TafsirSearchHit
 import com.nuur.muslim.localization.AppLanguage
 import com.nuur.muslim.ui.theme.AppThemeMode
 import com.nuur.muslim.ui.theme.ReadingTheme
@@ -114,6 +115,28 @@ class AppViewModel(
     private val _onlineTafsirState = MutableStateFlow<OnlineTafsirState>(OnlineTafsirState.Idle)
     val onlineTafsirState: StateFlow<OnlineTafsirState> = _onlineTafsirState.asStateFlow()
 
+    val cachedIbnKathirCount: StateFlow<Int> = quranRepository.observeCachedIbnKathirCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val cachedIbnKathirSurahs: StateFlow<Set<Int>> = quranRepository.observeCachedIbnKathirSurahs()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    private val _tafsirSearchQuery = MutableStateFlow("")
+    val tafsirSearchQuery: StateFlow<String> = _tafsirSearchQuery.asStateFlow()
+
+    private val _tafsirSearchResults = MutableStateFlow<List<TafsirSearchHit>>(emptyList())
+    val tafsirSearchResults: StateFlow<List<TafsirSearchHit>> = _tafsirSearchResults.asStateFlow()
+
+    private val _isSearchingTafsir = MutableStateFlow(false)
+    val isSearchingTafsir: StateFlow<Boolean> = _isSearchingTafsir.asStateFlow()
+
+    private val _downloadingTafsirSurah = MutableStateFlow<Int?>(null)
+    val downloadingTafsirSurah: StateFlow<Int?> = _downloadingTafsirSurah.asStateFlow()
+
+    private val _tafsirDownloadError = MutableStateFlow<String?>(null)
+    val tafsirDownloadError: StateFlow<String?> = _tafsirDownloadError.asStateFlow()
+
     init {
         initializeDataset()
         viewModelScope.launch {
@@ -128,6 +151,21 @@ class AppViewModel(
                         _isSearching.value = true
                         _searchResults.value = quranRepository.search(query)
                         _isSearching.value = false
+                    }
+                }
+        }
+        viewModelScope.launch {
+            _tafsirSearchQuery
+                .debounce(240L)
+                .distinctUntilChanged()
+                .collect { query ->
+                    if (query.isBlank()) {
+                        _tafsirSearchResults.value = emptyList()
+                        _isSearchingTafsir.value = false
+                    } else {
+                        _isSearchingTafsir.value = true
+                        _tafsirSearchResults.value = quranRepository.searchTafsir(query)
+                        _isSearchingTafsir.value = false
                     }
                 }
         }
@@ -220,6 +258,15 @@ class AppViewModel(
         )
     }
 
+    fun playSurahByNumber(surahNumber: Int, startAyahNumber: Int = 1) {
+        viewModelScope.launch {
+            val surah = quranRepository.getSurahByNumber(surahNumber) ?: return@launch
+            val ayahs = quranRepository.getAyahsBySurahSync(surahNumber)
+            val idx = ayahs.indexOfFirst { it.numberInSurah == startAyahNumber }.coerceAtLeast(0)
+            playSurah(surah, ayahs, idx)
+        }
+    }
+
     fun setPlaybackSpeed(speed: Float) {
         val clamped = speed.coerceIn(0.75f, 1.5f)
         audioManager.setPlaybackSpeed(clamped)
@@ -296,6 +343,41 @@ class AppViewModel(
         }
     }
 
+    fun updateTafsirSearchQuery(query: String) {
+        _tafsirSearchQuery.value = query
+    }
+
+    fun markTafsirProgress(sourceId: String, surahNumber: Int, ayahNumber: Int) {
+        viewModelScope.launch {
+            settingsRepository.updateLastTafsir(sourceId, surahNumber, ayahNumber)
+        }
+    }
+
+    fun downloadSurahIbnKathir(surahNumber: Int) {
+        if (_downloadingTafsirSurah.value != null) return
+        viewModelScope.launch {
+            _tafsirDownloadError.value = null
+            _downloadingTafsirSurah.value = surahNumber
+            val res = quranRepository.downloadSurahIbnKathir(surahNumber)
+            res.onFailure { err ->
+                _tafsirDownloadError.value = err.localizedMessage ?: "Network error"
+            }
+            _downloadingTafsirSurah.value = null
+        }
+    }
+
+    fun deleteCachedIbnKathirSurah(surahNumber: Int) {
+        viewModelScope.launch { quranRepository.deleteCachedIbnKathirSurah(surahNumber) }
+    }
+
+    fun deleteAllCachedIbnKathir() {
+        viewModelScope.launch { quranRepository.deleteAllCachedIbnKathir() }
+    }
+
+    fun clearTafsirDownloadError() {
+        _tafsirDownloadError.value = null
+    }
+
     // Settings updates
     fun setLanguage(lang: AppLanguage) = viewModelScope.launch { settingsRepository.setLanguage(lang) }
     fun setThemeMode(mode: AppThemeMode) = viewModelScope.launch { settingsRepository.setThemeMode(mode) }
@@ -307,6 +389,17 @@ class AppViewModel(
     fun setShowEnglish(show: Boolean) = viewModelScope.launch { settingsRepository.setShowEnglishTranslation(show) }
     fun setShowTajweed(show: Boolean) = viewModelScope.launch { settingsRepository.setShowTajweedColors(show) }
     fun setReciter(id: String) = viewModelScope.launch { settingsRepository.setReciter(id) }
+    fun setDailyReminderEnabled(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setDailyReminderEnabled(enabled)
+    }
+
+    fun saveLocalProfile(displayName: String, email: String) = viewModelScope.launch {
+        settingsRepository.saveLocalProfile(displayName, email)
+    }
+
+    fun signOutLocalProfile() = viewModelScope.launch {
+        settingsRepository.signOutLocalProfile()
+    }
 
     suspend fun exportBackupJson(): Result<String> {
         val db = database ?: return Result.failure(IllegalStateException("Database unavailable"))

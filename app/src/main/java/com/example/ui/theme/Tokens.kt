@@ -14,6 +14,14 @@ object NuurSpacing {
     val xxl = 32.dp
 }
 
+object NuurRadius {
+    val sm = 12.dp
+    val md = 16.dp
+    val lg = 22.dp
+    val xl = 28.dp
+    val pill = 50.dp
+}
+
 object NuurElevation {
     val flat = 0.dp
     val card = 2.dp

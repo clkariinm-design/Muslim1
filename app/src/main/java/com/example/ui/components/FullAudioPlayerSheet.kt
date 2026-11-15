@@ -3,6 +3,7 @@ package com.nuur.muslim.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +58,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +70,10 @@ import com.nuur.muslim.data.local.SurahEntity
 import com.nuur.muslim.domain.RecitersCatalog
 import com.nuur.muslim.localization.AppStrings
 import com.nuur.muslim.ui.theme.AmiriFontFamily
+import com.nuur.muslim.ui.theme.GoldLight
+import com.nuur.muslim.ui.theme.IvoryText
+import com.nuur.muslim.ui.theme.LocalMuslimColors
+import com.nuur.muslim.ui.theme.NuurRadius
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -89,6 +99,7 @@ fun FullAudioPlayerSheet(
     val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f)
     val isOfflineReady = surah != null && surah.ayahCount > 0 && downloadedCount >= surah.ayahCount
     val isDownloading = surah != null && audioState.downloadingSurahNumber == surah.number
+    val ext = LocalMuslimColors.current
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -104,46 +115,70 @@ fun FullAudioPlayerSheet(
                 .padding(horizontal = 24.dp, vertical = 12.dp)
                 .testTag("full_audio_player_sheet"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = strings.nowPlayingLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Icon(
+                    imageVector = Icons.Default.GraphicEq,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = strings.nowPlayingLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // Emerald & Gold Artwork Card
+            Surface(
+                shape = RoundedCornerShape(NuurRadius.xl),
+                color = ext.heroBottom,
+                border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(NuurRadius.xl))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(ext.heroTop, ext.heroMid, ext.heroBottom)))
+                        .padding(22.dp)
                 ) {
-                    IslamicNumberMedallion(number = audioState.currentSurahNumber, size = 54.dp)
-                    if (surah != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IslamicNumberMedallion(number = audioState.currentSurahNumber, size = 56.dp)
+                        if (surah != null) {
+                            Text(
+                                text = surah.arabicName,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontFamily = AmiriFontFamily,
+                                color = GoldLight,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                         Text(
-                            text = surah.arabicName,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontFamily = AmiriFontFamily,
-                            color = MaterialTheme.colorScheme.primary,
+                            text = "${audioState.currentSurahName} • ${audioState.currentSurahNumber}:${audioState.currentAyahNumber}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = IvoryText,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = activeReciter.englishName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = IvoryText.copy(alpha = 0.8f),
                             textAlign = TextAlign.Center
                         )
                     }
-                    Text(
-                        text = "${audioState.currentSurahName} • ${audioState.currentSurahNumber}:${audioState.currentAyahNumber}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = activeReciter.englishName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
 
@@ -215,21 +250,21 @@ fun FullAudioPlayerSheet(
                 IconButton(
                     onClick = onTogglePlayPause,
                     modifier = Modifier
-                        .size(64.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .size(66.dp)
+                        .background(ext.emeraldActionBg, CircleShape)
                         .testTag("full_player_play_pause")
                 ) {
                     if (audioState.isBuffering) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(26.dp),
                             strokeWidth = 2.5.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = ext.emeraldActionContent
                         )
                     } else {
                         Icon(
                             imageVector = if (audioState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (audioState.isPlaying) strings.pause else strings.playAyah,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = ext.emeraldActionContent,
                             modifier = Modifier.size(32.dp)
                         )
                     }
@@ -247,10 +282,10 @@ fun FullAudioPlayerSheet(
                     AudioRepeatMode.AYAH -> strings.repeatAyah
                     AudioRepeatMode.SURAH -> strings.repeatSurah
                 }
-                Text(
+                Muslim1Badge(
                     text = repeatText.substringAfter(":").trim().take(6),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -261,7 +296,7 @@ fun FullAudioPlayerSheet(
             ) {
                 Text(
                     text = strings.playbackSpeedLabel,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
                 FlowRow(
@@ -289,6 +324,7 @@ fun FullAudioPlayerSheet(
                     value = "${activeReciter.englishName} (${activeReciter.bitrate}kbps)",
                     onValueChange = {},
                     readOnly = true,
+                    shape = RoundedCornerShape(NuurRadius.md),
                     label = { Text(strings.reciterLabel) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = reciterMenuExpanded) },
                     modifier = Modifier
@@ -324,7 +360,10 @@ fun FullAudioPlayerSheet(
                                 !isOfflineReady -> onDownloadSurah(surah)
                             }
                         },
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(NuurRadius.pill),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
                     ) {
                         when {
                             isDownloading -> {
@@ -357,7 +396,14 @@ fun FullAudioPlayerSheet(
                         onOpenReader(audioState.currentSurahNumber, audioState.currentAyahNumber)
                         onDismiss()
                     },
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(NuurRadius.pill),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ext.emeraldActionBg,
+                        contentColor = ext.emeraldActionContent
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))

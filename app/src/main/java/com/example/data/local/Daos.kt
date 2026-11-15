@@ -141,6 +141,17 @@ interface QuranDao {
     )
     fun observeHizbEntries(): Flow<List<HizbIndexEntry>>
 
+    @Query(
+        """
+        SELECT * FROM ayahs
+        WHERE tafsirMuyassar LIKE '%' || :query || '%'
+           OR searchArabicNormalized LIKE '%' || :normalizedArabic || '%'
+        ORDER BY globalNumber ASC
+        LIMIT 60
+        """
+    )
+    suspend fun searchMuyassarTafsir(query: String, normalizedArabic: String): List<AyahEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSurahs(surahs: List<SurahEntity>)
 
@@ -262,4 +273,22 @@ interface TafsirCacheDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTafsir(entry: CachedTafsirEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllTafsirs(entries: List<CachedTafsirEntity>)
+
+    @Query("SELECT COUNT(*) FROM cached_tafsir WHERE sourceId = :sourceId")
+    fun observeCachedAyahCount(sourceId: String): Flow<Int>
+
+    @Query("SELECT DISTINCT surahNumber FROM cached_tafsir WHERE sourceId = :sourceId ORDER BY surahNumber ASC")
+    fun observeCachedSurahNumbers(sourceId: String): Flow<List<Int>>
+
+    @Query("SELECT * FROM cached_tafsir WHERE sourceId = :sourceId AND text LIKE '%' || :query || '%' ORDER BY surahNumber ASC, ayahNumber ASC LIMIT 60")
+    suspend fun searchCachedTafsir(query: String, sourceId: String): List<CachedTafsirEntity>
+
+    @Query("DELETE FROM cached_tafsir WHERE sourceId = :sourceId AND surahNumber = :surahNumber")
+    suspend fun deleteCachedSurah(surahNumber: Int, sourceId: String)
+
+    @Query("DELETE FROM cached_tafsir WHERE sourceId = :sourceId")
+    suspend fun deleteCachedSource(sourceId: String)
 }

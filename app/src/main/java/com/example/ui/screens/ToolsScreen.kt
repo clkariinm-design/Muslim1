@@ -26,6 +26,7 @@ import com.nuur.muslim.domain.AsrMadhhab
 import com.nuur.muslim.domain.CalculationMethod
 import com.nuur.muslim.domain.CuratedCity
 import com.nuur.muslim.localization.AppStrings
+import com.nuur.muslim.ui.components.Muslim1TopAppBar
 import com.nuur.muslim.ui.viewmodel.LocationUiStatus
 
 @Composable
@@ -61,7 +62,8 @@ fun ToolsScreen(
     onSelectTasbihLabel: (String) -> Unit = {},
     onToggleTasbihHaptic: (Boolean) -> Unit = {},
     locationStatus: LocationUiStatus = LocationUiStatus(),
-    onSearchWorldCities: suspend (String) -> List<CuratedCity> = { emptyList() }
+    onSearchWorldCities: suspend (String) -> List<CuratedCity> = { emptyList() },
+    onBack: (() -> Unit)? = null
 ) {
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
     val tabs = listOf(
@@ -81,8 +83,14 @@ fun ToolsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
         ) {
+            Muslim1TopAppBar(
+                title = tabs[selectedTab],
+                subtitle = settings.activeLocationDisplayName(),
+                onBack = onBack
+            )
+
             ScrollableTabRow(
                 selectedTabIndex = selectedTab,
                 edgePadding = 12.dp

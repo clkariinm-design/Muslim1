@@ -1,7 +1,6 @@
 package com.nuur.muslim.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,14 +25,10 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,8 +54,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nuur.muslim.data.local.UserSettings
 import com.nuur.muslim.localization.AppStrings
+import com.nuur.muslim.ui.components.Muslim1Badge
+import com.nuur.muslim.ui.components.Muslim1Card
+import com.nuur.muslim.ui.components.Muslim1SecondaryButton
 import com.nuur.muslim.ui.theme.AmiriFontFamily
+import com.nuur.muslim.ui.theme.GoldPrimary
 import com.nuur.muslim.ui.theme.NuurMotion
+import com.nuur.muslim.ui.theme.NuurRadius
 
 private val presetDhikrList = listOf(
     "سُبْحَانَ ٱللَّهِ",
@@ -106,74 +105,60 @@ internal fun TasbihTab(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            Muslim1Card {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = strings.tasbihTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = primaryColor
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = "${strings.tasbihTodayTotalLabel}: ${settings.tasbihTotalToday}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = primaryColor,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = strings.tasbihTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor
+                    )
+                    Muslim1Badge(
+                        text = "${strings.tasbihTodayTotalLabel}: ${settings.tasbihTotalToday}",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = primaryColor
+                    )
+                }
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        presetDhikrList.forEach { preset ->
-                            FilterChip(
-                                selected = settings.tasbihLabel == preset,
-                                onClick = { onSelectLabel(preset) },
-                                label = {
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                        Text(
-                                            text = preset,
-                                            fontFamily = AmiriFontFamily,
-                                            fontSize = 16.sp
-                                        )
-                                    }
-                                }
-                            )
-                        }
+                Spacer(modifier = Modifier.height(8.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    presetDhikrList.forEach { preset ->
                         FilterChip(
-                            selected = settings.tasbihLabel !in presetDhikrList,
-                            onClick = { showCustomDialog = true },
-                            leadingIcon = {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            },
-                            label = { Text(strings.tasbihCustomDhikr) },
-                            modifier = Modifier.testTag("tasbih_custom_chip")
+                            selected = settings.tasbihLabel == preset,
+                            onClick = { onSelectLabel(preset) },
+                            label = {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    Text(
+                                        text = preset,
+                                        fontFamily = AmiriFontFamily,
+                                        fontSize = 16.sp
+                                    )
+                                }
+                            }
                         )
                     }
+                    FilterChip(
+                        selected = settings.tasbihLabel !in presetDhikrList,
+                        onClick = { showCustomDialog = true },
+                        leadingIcon = {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        },
+                        label = { Text(strings.tasbihCustomDhikr) },
+                        modifier = Modifier.testTag("tasbih_custom_chip")
+                    )
                 }
             }
         }
 
-        // Tactile Circular Tap Ring
+        // Tactile Circular Tap Ring with Gold Halo
         item {
             Box(
                 modifier = Modifier
@@ -195,6 +180,11 @@ internal fun TasbihTab(
                     drawCircle(
                         color = trackColor,
                         style = Stroke(width = 14.dp.toPx())
+                    )
+                    drawCircle(
+                        color = GoldPrimary.copy(alpha = 0.25f),
+                        radius = size.minDimension / 2f - 18.dp.toPx(),
+                        style = Stroke(width = 1.5.dp.toPx())
                     )
                     drawArc(
                         color = primaryColor,
@@ -242,58 +232,54 @@ internal fun TasbihTab(
 
         // Target & Haptic Controls
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            Muslim1Card {
+                Text(
+                    strings.tasbihTargetLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(strings.tasbihTargetLabel, style = MaterialTheme.typography.titleSmall)
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            33 to "33",
-                            99 to "99",
-                            100 to "100",
-                            0 to strings.tasbihUnlimitedLabel
-                        ).forEach { (value, label) ->
-                            FilterChip(
-                                selected = settings.tasbihTarget == value,
-                                onClick = { onSelectTarget(value) },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("tasbih_target_$value")
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(strings.tasbihHapticLabel)
-                        Switch(
-                            checked = settings.tasbihHapticEnabled,
-                            onCheckedChange = onToggleHaptic
+                    listOf(
+                        33 to "33",
+                        99 to "99",
+                        100 to "100",
+                        0 to strings.tasbihUnlimitedLabel
+                    ).forEach { (value, label) ->
+                        FilterChip(
+                            selected = settings.tasbihTarget == value,
+                            onClick = { onSelectTarget(value) },
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("tasbih_target_$value")
                         )
                     }
-
-                    OutlinedButton(
-                        onClick = onReset,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("tasbih_reset_button")
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.resetLabel)
-                    }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(strings.tasbihHapticLabel)
+                    Switch(
+                        checked = settings.tasbihHapticEnabled,
+                        onCheckedChange = onToggleHaptic
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Muslim1SecondaryButton(
+                    text = strings.resetLabel,
+                    leadingIcon = Icons.Default.Refresh,
+                    onClick = onReset,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("tasbih_reset_button")
+                )
             }
         }
     }
@@ -302,6 +288,7 @@ internal fun TasbihTab(
         var customText by remember { mutableStateOf(settings.tasbihLabel) }
         AlertDialog(
             onDismissRequest = { showCustomDialog = false },
+            shape = RoundedCornerShape(NuurRadius.xl),
             title = { Text(strings.tasbihCustomDhikr) },
             text = {
                 OutlinedTextField(
@@ -309,6 +296,7 @@ internal fun TasbihTab(
                     onValueChange = { customText = it },
                     label = { Text(strings.tasbihCustomHint) },
                     singleLine = true,
+                    shape = RoundedCornerShape(NuurRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("tasbih_custom_input")

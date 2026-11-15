@@ -1,6 +1,7 @@
 package com.nuur.muslim.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
@@ -44,6 +47,7 @@ import com.nuur.muslim.domain.TajweedParser
 import com.nuur.muslim.localization.AppStrings
 import com.nuur.muslim.ui.components.IslamicNumberMedallion
 import com.nuur.muslim.ui.theme.AmiriFontFamily
+import com.nuur.muslim.ui.theme.NuurRadius
 import com.nuur.muslim.ui.theme.ReaderThemePalette
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -61,7 +65,8 @@ internal fun ReaderAyahCard(
     onMarkLastRead: () -> Unit,
     palette: ReaderThemePalette? = null,
     onCopyAyah: () -> Unit = {},
-    onShareAyah: () -> Unit = {}
+    onShareAyah: () -> Unit = {},
+    onOpenDetails: () -> Unit = {}
 ) {
     val cardBg = palette?.cardSurface ?: MaterialTheme.colorScheme.surface
     val cardBorder = palette?.cardBorder ?: MaterialTheme.colorScheme.outline
@@ -80,6 +85,7 @@ internal fun ReaderAyahCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("ayah_card_${ayah.surahNumber}_${ayah.numberInSurah}"),
+        shape = RoundedCornerShape(NuurRadius.lg),
         colors = CardDefaults.cardColors(
             containerColor = if (isPlayingThis) {
                 accentColor.copy(alpha = 0.14f)
@@ -101,19 +107,21 @@ internal fun ReaderAyahCard(
                 ) {
                     IslamicNumberMedallion(number = ayah.numberInSurah, size = 36.dp)
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        shape = RoundedCornerShape(NuurRadius.pill),
+                        color = accentColor.copy(alpha = 0.12f),
+                        modifier = Modifier.clickable(onClick = onOpenDetails)
                     ) {
                         Text(
                             text = "${strings.juzLabel} ${ayah.juz} • ${strings.pageLabel} ${ayah.page}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = mutedColor,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            color = accentColor,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                     if (ayah.sajdah) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(NuurRadius.pill),
                             color = accentColor.copy(alpha = 0.16f)
                         ) {
                             Text(
@@ -130,6 +138,7 @@ internal fun ReaderAyahCard(
                 Text(
                     text = "${ayah.surahNumber}:${ayah.numberInSurah}",
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = accentColor
                 )
             }
@@ -189,7 +198,9 @@ internal fun ReaderAyahCard(
             ) {
                 IconButton(
                     onClick = onPlayAyah,
-                    modifier = Modifier.testTag("play_ayah_${ayah.numberInSurah}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("play_ayah_${ayah.numberInSurah}")
                 ) {
                     Icon(
                         Icons.Default.PlayArrow,
@@ -198,8 +209,34 @@ internal fun ReaderAyahCard(
                     )
                 }
                 IconButton(
+                    onClick = onOpenDetails,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("details_ayah_${ayah.numberInSurah}")
+                ) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = strings.ayahDetailsTitle,
+                        tint = mutedColor
+                    )
+                }
+                IconButton(
+                    onClick = onOpenTafsir,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("tafsir_ayah_${ayah.numberInSurah}")
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = strings.tafsirTitle,
+                        tint = mutedColor
+                    )
+                }
+                IconButton(
                     onClick = onCopyAyah,
-                    modifier = Modifier.testTag("copy_ayah_${ayah.numberInSurah}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("copy_ayah_${ayah.numberInSurah}")
                 ) {
                     Icon(
                         Icons.Default.ContentCopy,
@@ -209,7 +246,9 @@ internal fun ReaderAyahCard(
                 }
                 IconButton(
                     onClick = onShareAyah,
-                    modifier = Modifier.testTag("share_ayah_${ayah.numberInSurah}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("share_ayah_${ayah.numberInSurah}")
                 ) {
                     Icon(
                         Icons.Default.Share,
@@ -218,24 +257,18 @@ internal fun ReaderAyahCard(
                     )
                 }
                 IconButton(
-                    onClick = onOpenTafsir,
-                    modifier = Modifier.testTag("tafsir_ayah_${ayah.numberInSurah}")
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.MenuBook,
-                        contentDescription = strings.tafsirTitle,
-                        tint = mutedColor
-                    )
-                }
-                IconButton(
                     onClick = onOpenNote,
-                    modifier = Modifier.testTag("note_ayah_${ayah.numberInSurah}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("note_ayah_${ayah.numberInSurah}")
                 ) {
                     Icon(Icons.Default.EditNote, contentDescription = strings.addNote, tint = mutedColor)
                 }
                 IconButton(
                     onClick = onToggleBookmark,
-                    modifier = Modifier.testTag("bookmark_ayah_${ayah.numberInSurah}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("bookmark_ayah_${ayah.numberInSurah}")
                 ) {
                     Icon(
                         imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -245,7 +278,9 @@ internal fun ReaderAyahCard(
                 }
                 IconButton(
                     onClick = onMarkLastRead,
-                    modifier = Modifier.testTag("lastread_ayah_${ayah.numberInSurah}")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("lastread_ayah_${ayah.numberInSurah}")
                 ) {
                     Icon(
                         Icons.Default.CheckCircleOutline,

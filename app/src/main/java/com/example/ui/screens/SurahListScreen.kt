@@ -24,10 +24,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nuur.muslim.audio.PlaybackUiState
@@ -53,7 +54,11 @@ import com.nuur.muslim.data.local.JuzIndexEntry
 import com.nuur.muslim.data.local.SurahEntity
 import com.nuur.muslim.localization.AppStrings
 import com.nuur.muslim.ui.components.IslamicNumberMedallion
+import com.nuur.muslim.ui.components.Muslim1Badge
+import com.nuur.muslim.ui.components.Muslim1Card
+import com.nuur.muslim.ui.components.Muslim1TopAppBar
 import com.nuur.muslim.ui.theme.AmiriFontFamily
+import com.nuur.muslim.ui.theme.NuurRadius
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,7 +73,8 @@ fun SurahListScreen(
     juzEntries: List<JuzIndexEntry> = emptyList(),
     hizbEntries: List<HizbIndexEntry> = emptyList(),
     onOpenReader: (Int, Int) -> Unit = { s, _ -> onOpenSurah(s) },
-    onOpenStudy: () -> Unit = {}
+    onOpenStudy: () -> Unit = {},
+    onOpenAudioQuran: () -> Unit = {}
 ) {
     var browseMode by remember { mutableIntStateOf(0) } // 0 = Surahs, 1 = Juz, 2 = Hizb
     var filterQuery by remember { mutableStateOf("") }
@@ -106,94 +112,99 @@ fun SurahListScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
-                .padding(horizontal = 16.dp)
+                .widthIn(max = 780.dp)
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = strings.surahsTitle,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedButton(
-                    onClick = onOpenStudy,
-                    modifier = Modifier.testTag("quran_open_library_button")
-                ) {
-                    Icon(Icons.Default.Bookmarks, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.openLibrary, maxLines = 1)
+            Muslim1TopAppBar(
+                title = strings.surahsTitle,
+                subtitle = strings.surahCountSummary,
+                actions = {
+                    IconButton(
+                        onClick = onOpenAudioQuran,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("quran_open_audio_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Headphones,
+                            contentDescription = strings.audioQuranTitle,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenStudy,
+                        shape = RoundedCornerShape(NuurRadius.pill),
+                        modifier = Modifier.testTag("quran_open_library_button")
+                    ) {
+                        Icon(Icons.Default.Bookmarks, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(strings.openLibrary, maxLines = 1)
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = { filterQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("surah_filter_input"),
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                placeholder = { Text(strings.searchPlaceholder) },
-                shape = RoundedCornerShape(16.dp)
             )
-            Spacer(modifier = Modifier.height(8.dp))
 
-            // Mode Chips: Surahs / Juz / Hizb + Offline filter
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                FilterChip(
-                    selected = browseMode == 0 && !onlyOffline,
-                    onClick = {
-                        browseMode = 0
-                        onlyOffline = false
-                    },
-                    label = { Text("${strings.surahLabel} (${surahs.size})") },
-                    modifier = Modifier.testTag("mode_chip_surahs")
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                OutlinedTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("surah_filter_input"),
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    placeholder = { Text(strings.searchPlaceholder) },
+                    shape = RoundedCornerShape(NuurRadius.md)
                 )
-                FilterChip(
-                    selected = browseMode == 1,
-                    onClick = {
-                        browseMode = 1
-                        onlyOffline = false
-                    },
-                    label = { Text("${strings.juzLabel} (${juzEntries.size.coerceAtLeast(30)})") },
-                    modifier = Modifier.testTag("mode_chip_juz")
-                )
-                FilterChip(
-                    selected = browseMode == 2,
-                    onClick = {
-                        browseMode = 2
-                        onlyOffline = false
-                    },
-                    label = { Text("${strings.hizbLabel} (${hizbEntries.size.coerceAtLeast(60)})") },
-                    modifier = Modifier.testTag("mode_chip_hizb")
-                )
-                if (browseMode == 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Mode Chips: Surahs / Juz / Hizb + Offline filter
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     FilterChip(
-                        selected = onlyOffline,
-                        onClick = { onlyOffline = !onlyOffline },
-                        label = { Text(strings.filterOffline) },
-                        modifier = Modifier.testTag("mode_chip_offline")
+                        selected = browseMode == 0 && !onlyOffline,
+                        onClick = {
+                            browseMode = 0
+                            onlyOffline = false
+                        },
+                        label = { Text("${strings.surahLabel} (${surahs.size})") },
+                        modifier = Modifier.testTag("mode_chip_surahs")
                     )
+                    FilterChip(
+                        selected = browseMode == 1,
+                        onClick = {
+                            browseMode = 1
+                            onlyOffline = false
+                        },
+                        label = { Text("${strings.juzLabel} (${juzEntries.size.coerceAtLeast(30)})") },
+                        modifier = Modifier.testTag("mode_chip_juz")
+                    )
+                    FilterChip(
+                        selected = browseMode == 2,
+                        onClick = {
+                            browseMode = 2
+                            onlyOffline = false
+                        },
+                        label = { Text("${strings.hizbLabel} (${hizbEntries.size.coerceAtLeast(60)})") },
+                        modifier = Modifier.testTag("mode_chip_hizb")
+                    )
+                    if (browseMode == 0) {
+                        FilterChip(
+                            selected = onlyOffline,
+                            onClick = { onlyOffline = !onlyOffline },
+                            label = { Text(strings.filterOffline) },
+                            modifier = Modifier.testTag("mode_chip_offline")
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.height(6.dp))
             }
-            Spacer(modifier = Modifier.height(6.dp))
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 when (browseMode) {
                     0 -> items(filteredSurahs, key = { it.number }) { surah ->
@@ -207,18 +218,13 @@ fun SurahListScreen(
                             strings.medinan
                         }
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenSurah(surah.number) }
-                                .testTag("surah_card_${surah.number}"),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        Muslim1Card(
+                            modifier = Modifier.testTag("surah_card_${surah.number}"),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                            onClick = { onOpenSurah(surah.number) }
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IslamicNumberMedallion(number = surah.number, size = 44.dp)
@@ -227,16 +233,22 @@ fun SurahListScreen(
                                     Text(
                                         text = surah.englishName,
                                         style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Text(
-                                        text = "${surah.englishTranslation} • $revLabel • ${surah.ayahCount} ${strings.ayahsWord}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "${surah.englishTranslation} • $revLabel • ${surah.ayahCount} ${strings.ayahsWord}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
@@ -287,18 +299,13 @@ fun SurahListScreen(
                     }
 
                     1 -> items(filteredJuz, key = { it.juz }) { entry ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenReader(entry.startSurah, entry.startAyah) }
-                                .testTag("juz_card_${entry.juz}"),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        Muslim1Card(
+                            modifier = Modifier.testTag("juz_card_${entry.juz}"),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                            onClick = { onOpenReader(entry.startSurah, entry.startAyah) }
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IslamicNumberMedallion(number = entry.juz, size = 44.dp)
@@ -306,7 +313,8 @@ fun SurahListScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${strings.juzLabel} ${entry.juz}",
-                                        style = MaterialTheme.typography.titleMedium
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "${entry.startSurahName} (${entry.startSurah}:${entry.startAyah}) • ${entry.ayahCount} ${strings.ayahsWord}",
@@ -327,18 +335,13 @@ fun SurahListScreen(
                     }
 
                     else -> items(filteredHizb, key = { it.hizb }) { entry ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenReader(entry.startSurah, entry.startAyah) }
-                                .testTag("hizb_card_${entry.hizb}"),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        Muslim1Card(
+                            modifier = Modifier.testTag("hizb_card_${entry.hizb}"),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                            onClick = { onOpenReader(entry.startSurah, entry.startAyah) }
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IslamicNumberMedallion(number = entry.hizb, size = 44.dp)
@@ -346,7 +349,8 @@ fun SurahListScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${strings.hizbLabel} ${entry.hizb}",
-                                        style = MaterialTheme.typography.titleMedium
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "${entry.startSurahName} (${entry.startSurah}:${entry.startAyah}) • ${entry.ayahCount} ${strings.ayahsWord}",

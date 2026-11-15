@@ -1,7 +1,6 @@
 package com.nuur.muslim.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,25 +19,26 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,34 +50,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nuur.muslim.R
+import androidx.compose.ui.unit.sp
 import com.nuur.muslim.data.local.ReadingPlanEntity
 import com.nuur.muslim.data.local.SurahEntity
 import com.nuur.muslim.data.local.UserSettings
-import com.nuur.muslim.domain.CuratedCities
 import com.nuur.muslim.domain.PrayerTimesCalculator
 import com.nuur.muslim.localization.AppStrings
 import com.nuur.muslim.ui.components.IslamicNumberMedallion
+import com.nuur.muslim.ui.components.Muslim1Card
+import com.nuur.muslim.ui.components.Muslim1CreamPillButton
+import com.nuur.muslim.ui.components.Muslim1FeatureTile
+import com.nuur.muslim.ui.components.Muslim1HeroArchBackdrop
+import com.nuur.muslim.ui.components.Muslim1SectionHeader
+import com.nuur.muslim.ui.components.OrnateQuranRihalIllustration
 import com.nuur.muslim.ui.theme.AmiriFontFamily
-import com.nuur.muslim.ui.theme.EmeraldDeepest
+import com.nuur.muslim.ui.theme.CinzelFontFamily
 import com.nuur.muslim.ui.theme.GoldLight
 import com.nuur.muslim.ui.theme.GoldPrimary
-import com.nuur.muslim.ui.theme.HeroOverlayBottom
-import com.nuur.muslim.ui.theme.HeroOverlayMid
-import com.nuur.muslim.ui.theme.HeroOverlayTop
 import com.nuur.muslim.ui.theme.IvoryText
+import com.nuur.muslim.ui.theme.LocalMuslimColors
+import com.nuur.muslim.ui.theme.NuurRadius
 import kotlinx.coroutines.delay
-import java.text.DateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.TimeZone
 
 @Composable
 fun HomeScreen(
@@ -88,7 +87,14 @@ fun HomeScreen(
     onOpenReader: (Int, Int) -> Unit,
     onBrowseSurahs: () -> Unit,
     onOpenToolsTab: (Int) -> Unit,
-    onOpenStudy: () -> Unit
+    onOpenStudy: () -> Unit,
+    onOpenTafsir: () -> Unit = {},
+    onOpenTafsirReader: (String, Int, Int) -> Unit = { _, _, _ -> },
+    onOpenAudioQuran: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenMore: () -> Unit = {}
 ) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -103,20 +109,6 @@ fun HomeScreen(
     }
     val hijri = remember(settings.timezoneId) {
         PrayerTimesCalculator.currentHijriDate(settings.timezoneId)
-    }
-    val gregorianDate = remember(settings.timezoneId, nowMillis / 60_000L) {
-        val tz = runCatching { TimeZone.getTimeZone(settings.timezoneId) }.getOrElse { TimeZone.getDefault() }
-        val fmt = DateFormat.getDateInstance(DateFormat.MEDIUM).apply { timeZone = tz }
-        fmt.format(Date(nowMillis))
-    }
-    val greeting = remember(settings.timezoneId, strings, nowMillis / 300_000L) {
-        val tz = runCatching { TimeZone.getTimeZone(settings.timezoneId) }.getOrElse { TimeZone.getDefault() }
-        val hour = Calendar.getInstance(tz).get(Calendar.HOUR_OF_DAY)
-        when {
-            hour < 12 -> strings.greetingMorning
-            hour < 17 -> strings.greetingAfternoon
-            else -> strings.greetingEvening
-        }
     }
 
     val prayerTimes = remember(
@@ -163,248 +155,426 @@ fun HomeScreen(
     }
 
     val cityLabel = settings.activeLocationDisplayName()
-
     val featuredSurahs = remember(surahs) {
         val ids = setOf(1, 2, 18, 36, 55, 67)
         surahs.filter { it.number in ids }
     }
 
+    val pagerState = rememberPagerState(pageCount = { 3 })
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
                 .testTag("home_lazy_list"),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Luxury Hero Card with Architectural Arch Banner & Personalized Greeting
+            // 1. Emerald Mosque Arch Hero with Muslim1 Branding, Search/Settings/Notifications & Qur'an Rihal
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(252.dp)
+                            .height(264.dp)
+                            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_hero_emerald_arch),
-                            contentDescription = strings.appTitle,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            HeroOverlayTop,
-                                            HeroOverlayMid,
-                                            HeroOverlayBottom
-                                        )
-                                    )
-                                )
-                        )
+                        Muslim1HeroArchBackdrop(modifier = Modifier.fillMaxSize())
+
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(18.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
+                            // Top Branding Row + Search / Notifications / Settings Circle Icons
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = strings.brandName,
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            fontFamily = CinzelFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            color = IvoryText
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(NuurRadius.pill),
+                                            color = IvoryText.copy(alpha = 0.14f),
+                                            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f))
+                                        ) {
+                                            Text(
+                                                text = strings.appTitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = GoldLight,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
                                     Text(
-                                        text = "${hijri.day} ${hijri.monthNameLatin} ${hijri.year} H • $gregorianDate",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = GoldLight,
+                                        text = "${strings.brandTagline} • ${hijri.day} ${hijri.monthNameLatin}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = IvoryText.copy(alpha = 0.85f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Text(
-                                        text = "${hijri.day} ${hijri.monthNameAr} ${hijri.year}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = AmiriFontFamily,
-                                        color = IvoryText
-                                    )
                                 }
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = HeroOverlayMid,
-                                    border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f))
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Verified,
-                                            contentDescription = null,
-                                            tint = GoldPrimary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            text = "114 • 6,236",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = IvoryText
-                                        )
-                                    }
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HeroActionCircleButton(
+                                        icon = Icons.Default.Search,
+                                        contentDescription = strings.navSearch,
+                                        tag = "home_search_button",
+                                        onClick = onOpenSearch
+                                    )
+                                    HeroActionCircleButton(
+                                        icon = Icons.Default.Notifications,
+                                        contentDescription = strings.notificationsTitle,
+                                        tag = "home_notifications_button",
+                                        onClick = onOpenNotifications
+                                    )
+                                    HeroActionCircleButton(
+                                        icon = Icons.Default.Settings,
+                                        contentDescription = strings.navSettings,
+                                        tag = "home_settings_button",
+                                        onClick = onOpenSettings
+                                    )
                                 }
                             }
 
-                            Column {
-                                Text(
-                                    text = greeting,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = GoldLight.copy(alpha = 0.92f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = strings.appTitle,
-                                    style = MaterialTheme.typography.displaySmall,
-                                    color = GoldLight
-                                )
-                                Text(
-                                    text = strings.surahCountSummary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = IvoryText.copy(alpha = 0.88f)
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Button(
-                                    onClick = {
-                                        onOpenReader(settings.lastReadSurah, settings.lastReadAyah)
-                                    },
-                                    modifier = Modifier.testTag("home_continue_reading_button"),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = GoldPrimary,
-                                        contentColor = EmeraldDeepest
-                                    )
-                                ) {
-                                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    val label = if (lastSurah != null) {
-                                        "${strings.continueReading}: ${lastSurah.englishName} (${settings.lastReadSurah}:${settings.lastReadAyah})"
-                                    } else {
-                                        strings.startReading
+                            // Hero Swipeable Pager (Slide 0: Holy Qur'an + Read Qur'an CTA)
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                            ) { page ->
+                                when (page) {
+                                    0 -> {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(top = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            OrnateQuranRihalIllustration(
+                                                modifier = Modifier
+                                                    .width(106.dp)
+                                                    .height(118.dp)
+                                            )
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center
+                                            ) {
+                                                Text(
+                                                    text = "القرآن الكريم",
+                                                    fontFamily = AmiriFontFamily,
+                                                    fontSize = 22.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = GoldLight,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Text(
+                                                    text = "The Holy Qur’an",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontFamily = CinzelFontFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = IvoryText,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Text(
+                                                    text = strings.surahCountSummary,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = GoldLight.copy(alpha = 0.9f),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = "${strings.heroQuote} ${strings.heroQuoteRef}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = IvoryText.copy(alpha = 0.85f),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Muslim1CreamPillButton(
+                                                    text = strings.readQuranCta,
+                                                    leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                                                    trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    onClick = { onOpenReader(settings.lastReadSurah, settings.lastReadAyah) },
+                                                    modifier = Modifier.testTag("home_continue_reading_button")
+                                                )
+                                            }
+                                        }
                                     }
-                                    Text(
-                                        text = label,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    1 -> {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                text = strings.lastReadPrefix,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = GoldLight
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = "${lastSurah?.englishName ?: "Al-Faatiha"} • ${settings.lastReadSurah}:${settings.lastReadAyah}",
+                                                style = MaterialTheme.typography.headlineSmall,
+                                                color = IvoryText,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            Muslim1CreamPillButton(
+                                                text = strings.continueReading,
+                                                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                                                onClick = { onOpenReader(settings.lastReadSurah, settings.lastReadAyah) }
+                                            )
+                                        }
+                                    }
+                                    else -> {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                text = strings.tafsirPromoTitle,
+                                                style = MaterialTheme.typography.headlineSmall,
+                                                fontFamily = CinzelFontFamily,
+                                                color = GoldLight
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = strings.tafsirPromoDesc,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = IvoryText.copy(alpha = 0.9f),
+                                                textAlign = TextAlign.Center
+                                            )
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            Muslim1CreamPillButton(
+                                                text = strings.readTafsirCta,
+                                                leadingIcon = Icons.Default.AutoStories,
+                                                onClick = onOpenTafsir
+                                            )
+                                        }
+                                    }
                                 }
                             }
+                        }
+                    }
+
+                    // Carousel Pager Dots
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(3) { idx ->
+                            val selected = pagerState.currentPage == idx
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .size(if (selected) 8.dp else 7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outline
+                                    )
+                            )
                         }
                     }
                 }
             }
 
-            // Live Next Prayer Countdown Banner
+            // 2. Live Next Prayer Countdown Banner (above-the-fold status bar)
             item {
-                HomeNextPrayerCountdownBanner(
-                    nextPrayerName = nextPrayerLabel,
-                    countdown = countdown,
-                    cityLabel = cityLabel,
-                    strings = strings,
-                    onClick = { onOpenToolsTab(0) }
-                )
-            }
-
-            // Daily Worship Overview + Goal + Streak + Tasbih Shortcut
-            item {
-                HomeDailyWorshipOverviewCard(
-                    settings = settings,
-                    strings = strings,
-                    onOpenTasbih = { onOpenToolsTab(3) },
-                    onOpenAdhkar = { onOpenToolsTab(2) }
-                )
-            }
-
-            // Quick Access 4+1 Worship Grid
-            item {
-                Text(
-                    text = strings.quickAccess,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    QuickToolTile(
-                        title = strings.openPrayerTimes,
-                        subtitle = prayerTimes.fajr,
-                        icon = Icons.Default.AccessTime,
-                        tag = "quick_prayer_tile",
-                        onClick = { onOpenToolsTab(0) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    QuickToolTile(
-                        title = strings.openQibla,
-                        subtitle = "${PrayerTimesCalculator.calculateQiblaBearing(settings.customLatitude, settings.customLongitude).toInt()}°",
-                        icon = Icons.Default.Explore,
-                        tag = "quick_qibla_tile",
-                        onClick = { onOpenToolsTab(1) },
-                        modifier = Modifier.weight(1f)
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    HomeNextPrayerCountdownBanner(
+                        nextPrayerName = nextPrayerLabel,
+                        countdown = countdown,
+                        cityLabel = cityLabel,
+                        strings = strings,
+                        onClick = { onOpenToolsTab(0) }
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    QuickToolTile(
-                        title = strings.openAdhkar,
-                        subtitle = strings.morningAdhkar,
-                        icon = Icons.Default.SelfImprovement,
-                        tag = "quick_adhkar_tile",
-                        onClick = { onOpenToolsTab(2) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    QuickToolTile(
-                        title = strings.openTasbih,
-                        subtitle = "${settings.tasbihCount} / ${if (settings.tasbihTarget > 0) settings.tasbihTarget else "∞"}",
-                        icon = Icons.Default.RadioButtonChecked,
-                        tag = "quick_tasbih_tile",
-                        onClick = { onOpenToolsTab(3) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                QuickToolTile(
-                    title = strings.openDuas,
-                    subtitle = "Rabbana • 22 Duas",
-                    icon = Icons.Default.VolunteerActivism,
-                    tag = "quick_duas_tile",
-                    onClick = { onOpenToolsTab(4) },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
 
-            // Khatam Progress & Active Plan Card
+            // 3. Key Features 3x2 Pastel Grid (Matching Reference Mockup)
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Muslim1SectionHeader(
+                        title = strings.keyFeaturesTitle,
+                        actionLabel = strings.seeAll,
+                        actionTestTag = "home_see_all_features_button",
+                        onActionClick = onOpenMore
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Muslim1FeatureTile(
+                            title = strings.tafsirLibraryTitle,
+                            subtitle = strings.tafsirLibrarySubtitle,
+                            icon = Icons.AutoMirrored.Filled.MenuBook,
+                            tintIndex = 0,
+                            tag = "feature_tafsir_tile",
+                            onClick = onOpenTafsir,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Muslim1FeatureTile(
+                            title = strings.audioQuranTitle,
+                            subtitle = strings.audioQuranSubtitle,
+                            icon = Icons.Default.Headphones,
+                            tintIndex = 1,
+                            tag = "feature_audio_tile",
+                            onClick = onOpenAudioQuran,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Muslim1FeatureTile(
+                            title = strings.prayerTimesTitle,
+                            subtitle = strings.prayerTimesTileSubtitle,
+                            icon = Icons.Default.AccessTime,
+                            tintIndex = 2,
+                            tag = "quick_prayer_tile",
+                            onClick = { onOpenToolsTab(0) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Muslim1FeatureTile(
+                            title = strings.qiblaDirectionTitle,
+                            subtitle = strings.qiblaDirectionSubtitle,
+                            icon = Icons.Default.Explore,
+                            tintIndex = 3,
+                            tag = "quick_qibla_tile",
+                            onClick = { onOpenToolsTab(1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Muslim1FeatureTile(
+                            title = strings.adhkarAndDuaTitle,
+                            subtitle = strings.adhkarAndDuaSubtitle,
+                            icon = Icons.Default.VolunteerActivism,
+                            tintIndex = 4,
+                            tag = "quick_adhkar_tile",
+                            onClick = { onOpenToolsTab(2) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Muslim1FeatureTile(
+                            title = strings.readingPlanTitle,
+                            subtitle = strings.readingPlanTileSubtitle,
+                            icon = Icons.Default.CalendarMonth,
+                            tintIndex = 5,
+                            tag = "feature_reading_plan_tile",
+                            onClick = onOpenStudy,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // 4. Tafsir Ibn Kathir Promotional Card with Gold "Popular" Pill & Stacked Books
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    HomeTafsirPromoBanner(
+                        strings = strings,
+                        onReadTafsir = {
+                            onOpenTafsirReader(
+                                settings.lastTafsirSourceId,
+                                settings.lastTafsirSurah,
+                                settings.lastTafsirAyah
+                            )
+                        }
+                    )
+                }
+            }
+
+            // 5. Your Activity / Last Read Card
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Muslim1SectionHeader(
+                        title = strings.yourActivityTitle,
+                        actionLabel = strings.seeAll,
+                        onActionClick = onOpenStudy
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HomeLastActivityCard(
+                        lastSurah = lastSurah,
+                        settings = settings,
+                        strings = strings,
+                        onContinue = { onOpenReader(settings.lastReadSurah, settings.lastReadAyah) }
+                    )
+                }
+            }
+
+            // 6. Daily Worship Overview + Goal + Streak + Tasbih Shortcut
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    HomeDailyWorshipOverviewCard(
+                        settings = settings,
+                        strings = strings,
+                        onOpenTasbih = { onOpenToolsTab(3) },
+                        onOpenAdhkar = { onOpenToolsTab(2) }
+                    )
+                }
+            }
+
+            // 7. Daily Reminder Card
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    HomeDailyReminderBanner(
+                        strings = strings,
+                        onOpenNotifications = onOpenNotifications
+                    )
+                }
+            }
+
+            // 8. Prayer Snapshot Card
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    HomePrayerSnapshotCard(
+                        cityLabel = cityLabel,
+                        prayerTimes = prayerTimes,
+                        strings = strings,
+                        onClick = { onOpenToolsTab(0) }
+                    )
+                }
+            }
+
+            // 9. Khatam Progress Summary Card
             item {
                 val readCount = settings.khatamAyahsRead.coerceIn(0, 6236)
                 val progress = readCount.toFloat() / 6236f
                 val activePlan = readingPlans.firstOrNull { it.isActive }
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenStudy() }
-                        .testTag("home_khatam_card"),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Muslim1Card(
+                        modifier = Modifier.testTag("home_khatam_card"),
+                        onClick = onOpenStudy
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -421,7 +591,8 @@ fun HomeScreen(
                                 )
                                 Text(
                                     text = strings.khatamProgress,
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
@@ -461,48 +632,23 @@ fun HomeScreen(
                 }
             }
 
-            // Prayer Snapshot Banner
+            // 10. Featured Surahs Horizontal Rail
             item {
-                HomePrayerSnapshotCard(
-                    cityLabel = cityLabel,
-                    prayerTimes = prayerTimes,
-                    strings = strings,
-                    onClick = { onOpenToolsTab(0) }
-                )
-            }
-
-            // Featured Surahs Horizontal Rail
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = strings.surahsTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Muslim1SectionHeader(
+                        title = strings.surahsTitle,
+                        actionLabel = strings.browseAllSurahs,
+                        actionTestTag = "home_all_surahs_button",
+                        onActionClick = onBrowseSurahs
                     )
-                    OutlinedButton(
-                        onClick = onBrowseSurahs,
-                        modifier = Modifier.testTag("home_all_surahs_button")
-                    ) {
-                        Text(strings.browseAllSurahs)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(featuredSurahs, key = { it.number }) { surah ->
-                        Card(
-                            modifier = Modifier
-                                .width(172.dp)
-                                .clickable { onOpenReader(surah.number, 1) },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(featuredSurahs, key = { it.number }) { surah ->
+                            Muslim1Card(
+                                modifier = Modifier.width(172.dp),
+                                contentPadding = PaddingValues(14.dp),
+                                onClick = { onOpenReader(surah.number, 1) }
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -520,6 +666,7 @@ fun HomeScreen(
                                 Text(
                                     text = surah.englishName,
                                     style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -533,6 +680,34 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HeroActionCircleButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    tag: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = CircleShape,
+        color = Color(0x33FFFFFF),
+        border = BorderStroke(1.dp, GoldLight.copy(alpha = 0.45f))
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .size(48.dp)
+                .testTag(tag)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = IvoryText,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

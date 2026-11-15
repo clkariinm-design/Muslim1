@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +63,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +74,7 @@ import com.nuur.muslim.data.local.UserSettings
 import com.nuur.muslim.localization.AppStrings
 import com.nuur.muslim.ui.components.GoldOrnamentalDivider
 import com.nuur.muslim.ui.theme.AmiriFontFamily
+import com.nuur.muslim.ui.theme.NuurRadius
 import com.nuur.muslim.ui.theme.ReadingTheme
 import com.nuur.muslim.ui.theme.readerPaletteFor
 import com.nuur.muslim.ui.viewmodel.OnlineTafsirState
@@ -104,7 +108,8 @@ fun ReaderScreen(
     onToggleEnglish: (Boolean) -> Unit,
     onToggleTajweed: (Boolean) -> Unit,
     onReadingThemeChange: (ReadingTheme) -> Unit = {},
-    onNavigateSurah: (Int) -> Unit = {}
+    onNavigateSurah: (Int) -> Unit = {},
+    onOpenFullTafsir: (Int, Int) -> Unit = { _, _ -> }
 ) {
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -124,6 +129,7 @@ fun ReaderScreen(
     )
 
     var tafsirAyah by remember { mutableStateOf<AyahEntity?>(null) }
+    var detailsAyah by remember { mutableStateOf<AyahEntity?>(null) }
     var noteAyah by remember { mutableStateOf<AyahEntity?>(null) }
     var showTajweedGuide by remember { mutableStateOf(false) }
     var showDisplaySheet by remember { mutableStateOf(false) }
@@ -145,7 +151,6 @@ fun ReaderScreen(
         }
     }
 
-    // Follow currently playing ayah smoothly only when audio playback is actively playing
     LaunchedEffect(
         audioState.isActive,
         audioState.isPlaying,
@@ -172,6 +177,7 @@ fun ReaderScreen(
                             Text(
                                 text = surah?.englishName ?: "",
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = readerPalette.arabicText
                             )
                             if (surah != null) {
@@ -259,14 +265,14 @@ fun ReaderScreen(
                         val isDownloading = audioState.downloadingSurahNumber == surah.number
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(NuurRadius.xl),
                             colors = CardDefaults.cardColors(containerColor = readerPalette.cardSurface),
                             border = BorderStroke(1.dp, readerPalette.accent.copy(alpha = 0.5f))
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp),
+                                    .padding(20.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
@@ -278,6 +284,7 @@ fun ReaderScreen(
                                 Text(
                                     text = "${surah.englishName} — ${surah.englishTranslation}",
                                     style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
                                     color = readerPalette.arabicText,
                                     textAlign = TextAlign.Center
                                 )
@@ -307,7 +314,14 @@ fun ReaderScreen(
                                     Button(
                                         onClick = { onPlaySurah(surah, ayahs, 0) },
                                         enabled = ayahs.isNotEmpty(),
-                                        modifier = Modifier.testTag("reader_play_surah_button")
+                                        shape = RoundedCornerShape(NuurRadius.pill),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = readerPalette.accent,
+                                            contentColor = readerPalette.cardSurface
+                                        ),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("reader_play_surah_button")
                                     ) {
                                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -317,7 +331,10 @@ fun ReaderScreen(
                                         isDownloading -> {
                                             OutlinedButton(
                                                 onClick = onCancelDownload,
-                                                modifier = Modifier.testTag("reader_cancel_download_button")
+                                                shape = RoundedCornerShape(NuurRadius.pill),
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("reader_cancel_download_button")
                                             ) {
                                                 CircularProgressIndicator(
                                                     progress = { audioState.downloadProgress },
@@ -337,7 +354,10 @@ fun ReaderScreen(
                                         isOfflineReady -> {
                                             OutlinedButton(
                                                 onClick = { onDeleteSurahAudio(surah.number) },
-                                                modifier = Modifier.testTag("reader_delete_offline_button")
+                                                shape = RoundedCornerShape(NuurRadius.pill),
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("reader_delete_offline_button")
                                             ) {
                                                 Icon(Icons.Default.CloudDone, contentDescription = null)
                                                 Spacer(modifier = Modifier.width(6.dp))
@@ -347,7 +367,10 @@ fun ReaderScreen(
                                         else -> {
                                             OutlinedButton(
                                                 onClick = { onDownloadSurah(surah) },
-                                                modifier = Modifier.testTag("reader_download_surah_button")
+                                                shape = RoundedCornerShape(NuurRadius.pill),
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("reader_download_surah_button")
                                             ) {
                                                 Icon(Icons.Default.CloudDownload, contentDescription = null)
                                                 Spacer(modifier = Modifier.width(6.dp))
@@ -412,7 +435,8 @@ fun ReaderScreen(
                             scope.launch {
                                 snackbarHostState.showSnackbar("${strings.markAsLastRead}: ${ayah.surahNumber}:${ayah.numberInSurah}")
                             }
-                        }
+                        },
+                        onOpenDetails = { detailsAyah = ayah }
                     )
                 }
 
@@ -427,8 +451,10 @@ fun ReaderScreen(
                             if (surah.number > 1) {
                                 OutlinedButton(
                                     onClick = { onNavigateSurah(surah.number - 1) },
+                                    shape = RoundedCornerShape(NuurRadius.pill),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .heightIn(min = 48.dp)
                                         .testTag("reader_prev_surah_button")
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -439,8 +465,10 @@ fun ReaderScreen(
                             if (surah.number < 114) {
                                 OutlinedButton(
                                     onClick = { onNavigateSurah(surah.number + 1) },
+                                    shape = RoundedCornerShape(NuurRadius.pill),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .heightIn(min = 48.dp)
                                         .testTag("reader_next_surah_button")
                                 ) {
                                     Text(strings.nextSurah, maxLines = 1)
@@ -455,6 +483,47 @@ fun ReaderScreen(
         }
     }
 
+    detailsAyah?.let { selected ->
+        val isBookmarked = selected.globalNumber in bookmarkedGlobals
+        val formattedShare = buildString {
+            append("${selected.textUthmani}\n")
+            if (settings.showSomaliTranslation) append("${selected.textSomali}\n")
+            if (settings.showEnglishTranslation) append("${selected.textEnglish}\n")
+            append("— Qur'an ${surah?.englishName ?: selected.surahNumber} ${selected.surahNumber}:${selected.numberInSurah}")
+        }
+        AyahDetailsSheet(
+            ayah = selected,
+            surah = surah,
+            strings = strings,
+            isBookmarked = isBookmarked,
+            onPlayAyah = {
+                val idx = ayahs.indexOfFirst { it.globalNumber == selected.globalNumber }.coerceAtLeast(0)
+                if (surah != null) onPlaySurah(surah, ayahs, idx)
+                detailsAyah = null
+            },
+            onToggleBookmark = { onToggleBookmark(selected) },
+            onOpenNote = {
+                detailsAyah = null
+                noteAyah = selected
+            },
+            onOpenFullTafsir = {
+                onOpenFullTafsir(selected.surahNumber, selected.numberInSurah)
+            },
+            onCopyAyah = {
+                clipboard.setText(AnnotatedString(formattedShare))
+                scope.launch { snackbarHostState.showSnackbar(strings.copiedToClipboard) }
+            },
+            onShareAyah = {
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, formattedShare)
+                }
+                runCatching { context.startActivity(Intent.createChooser(sendIntent, strings.shareAyah)) }
+            },
+            onDismiss = { detailsAyah = null }
+        )
+    }
+
     tafsirAyah?.let { selected ->
         TafsirBottomSheet(
             ayah = selected,
@@ -464,6 +533,9 @@ fun ReaderScreen(
             onCopyTafsir = { text ->
                 clipboard.setText(AnnotatedString(text))
                 scope.launch { snackbarHostState.showSnackbar(strings.copiedToClipboard) }
+            },
+            onOpenFullTafsir = {
+                onOpenFullTafsir(selected.surahNumber, selected.numberInSurah)
             },
             onDismiss = { tafsirAyah = null }
         )

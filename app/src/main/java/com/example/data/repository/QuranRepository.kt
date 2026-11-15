@@ -34,6 +34,16 @@ data class SearchResults(
     val ayahs: List<AyahEntity> = emptyList()
 )
 
+data class TafsirSearchHit(
+    val sourceId: String,
+    val sourceName: String,
+    val surahNumber: Int,
+    val ayahNumber: Int,
+    val surahName: String,
+    val excerpt: String,
+    val arabicSnippet: String
+)
+
 class QuranRepository(
     private val context: Context,
     private val db: QuranDatabase
@@ -68,6 +78,9 @@ class QuranRepository(
     suspend fun getAyahByGlobalNumber(globalNumber: Int): AyahEntity? =
         withContext(Dispatchers.IO) { quranDao.getAyahByGlobalNumber(globalNumber) }
 
+    suspend fun getAyahByRef(surahNumber: Int, ayahNumber: Int): AyahEntity? =
+        withContext(Dispatchers.IO) { quranDao.getAyahByRef(surahNumber, ayahNumber) }
+
     fun observeQuranicDuas(): Flow<List<AyahEntity>> = quranDao.observeQuranicDuas()
 
     fun observeJuzEntries(): Flow<List<JuzIndexEntry>> = quranDao.observeJuzEntries()
@@ -84,6 +97,12 @@ class QuranRepository(
 
     fun observeSurahDownloadCounts(reciterId: String): Flow<List<SurahDownloadCount>> =
         audioDao.observeSurahDownloadCounts(reciterId)
+
+    fun observeCachedIbnKathirCount(): Flow<Int> =
+        tafsirDao.observeCachedAyahCount(SOURCE_IBN_KATHIR_EN)
+
+    fun observeCachedIbnKathirSurahs(): Flow<List<Int>> =
+        tafsirDao.observeCachedSurahNumbers(SOURCE_IBN_KATHIR_EN)
 
     suspend fun toggleBookmark(ayah: AyahEntity): Boolean = withContext(Dispatchers.IO) {
         val exists = studyDao.isBookmarked(ayah.globalNumber)
@@ -169,7 +188,6 @@ class QuranRepository(
         val q = rawQuery.trim()
         if (q.isEmpty()) return@withContext SearchResults()
 
-        // Direct surah:ayah reference jump e.g. "2:255"
         val refMatch = Regex("""^(\d{1,3})\s*[:\-]\s*(\d{1,3})$""").matchEntire(q)
         if (refMatch != null) {
             val s = refMatch.groupValues[1].toIntOrNull()
@@ -190,13 +208,97 @@ class QuranRepository(
         SearchResults(surahs = surahs, ayahs = ayahs)
     }
 
+    suspend fun searchTafsir(rawQuery: String): List<TafsirSearchHit> = withContext(Dispatchers.IO) {
+        val q = rawQuery.trim()
+        if (q.isEmpty()) return@withContext emptyList()
+
+        val surahMap = quranDao.getAllSurahsSync().associateBy { it.number }
+        val results = mutableListOf<TafsirSearchHit>()
+
+        // Direct Surah:Ayah reference
+        val refMatch = Regex("""^(\d{1,3})\s*[:\-]\s*(\d{1,3})$""").matchEntire(q)
+        if (refMatch != null) {
+            val s = refMatch.groupValues[1].toIntOrNull()
+            val a = refMatch.groupValues[2].toIntOrNull()
+            if (s != null && a != null) {
+                val ayah = quranDao.getAyahByRef(s, a)
+                if (ayah != null) {
+                    val sName = surahMap[s]?.englishName ?: "Surah $s"
+                    val cachedIk = tafsirDao.getCachedTafsir(s, a, SOURCE_IBN_KATHIR_EN)
+                    if (cachedIk != null) {
+                        results.add(
+                            TafsirSearchHit(
+                                sourceId = SOURCE_IBN_KATHIR_EN,
+                                sourceName = "Tafsir Ibn Kathir (English)",
+                                surahNumber = s,
+                                ayahNumber = a,
+                                surahName = sName,
+                                excerpt = cachedIk.text,
+                                arabicSnippet = ayah.textUthmani
+                            )
+                        )
+                    }
+                    results.add(
+                        TafsirSearchHit(
+                            sourceId = SOURCE_MUYASSAR_AR,
+                            sourceName = "Tafsir Al-Muyassar (Arabic)",
+                            surahNumber = s,
+                            ayahNumber = a,
+                            surahName = sName,
+                            excerpt = ayah.tafsirMuyassar,
+                            arabicSnippet = ayah.textUthmani
+                        )
+                    )
+                    return@withContext results
+                }
+            }
+        }
+
+        if (q.length < 2) return@withContext emptyList()
+
+        // Search Cached Ibn Kathir (English)
+        val ikHits = tafsirDao.searchCachedTafsir(q, SOURCE_IBN_KATHIR_EN)
+        ikHits.forEach { entry ->
+            val ayah = quranDao.getAyahByRef(entry.surahNumber, entry.ayahNumber)
+            results.add(
+                TafsirSearchHit(
+                    sourceId = SOURCE_IBN_KATHIR_EN,
+                    sourceName = "Tafsir Ibn Kathir (English)",
+                    surahNumber = entry.surahNumber,
+                    ayahNumber = entry.ayahNumber,
+                    surahName = surahMap[entry.surahNumber]?.englishName ?: "Surah ${entry.surahNumber}",
+                    excerpt = entry.text,
+                    arabicSnippet = ayah?.textUthmani.orEmpty()
+                )
+            )
+        }
+
+        // Search Bundled Al-Muyassar (Arabic)
+        val normAr = normalizeArabicForSearch(q)
+        val muyassarHits = quranDao.searchMuyassarTafsir(q, normAr)
+        muyassarHits.forEach { ayah ->
+            results.add(
+                TafsirSearchHit(
+                    sourceId = SOURCE_MUYASSAR_AR,
+                    sourceName = "Tafsir Al-Muyassar (Arabic)",
+                    surahNumber = ayah.surahNumber,
+                    ayahNumber = ayah.numberInSurah,
+                    surahName = surahMap[ayah.surahNumber]?.englishName ?: "Surah ${ayah.surahNumber}",
+                    excerpt = ayah.tafsirMuyassar,
+                    arabicSnippet = ayah.textUthmani
+                )
+            )
+        }
+
+        results
+    }
+
     /**
      * Fetches Ibn Kathir (Abridged - English) from Quran.com API v4 over HTTPS and caches in Room.
      */
     suspend fun getOrFetchIbnKathirEnglish(surahNumber: Int, ayahNumber: Int): Result<String> =
         withContext(Dispatchers.IO) {
-            val sourceId = "qurancom.169.ibn_kathir_en"
-            val cached = tafsirDao.getCachedTafsir(surahNumber, ayahNumber, sourceId)
+            val cached = tafsirDao.getCachedTafsir(surahNumber, ayahNumber, SOURCE_IBN_KATHIR_EN)
             if (cached != null) {
                 return@withContext Result.success(cached.text)
             }
@@ -217,7 +319,7 @@ class QuranRepository(
                         CachedTafsirEntity(
                             surahNumber = surahNumber,
                             ayahNumber = ayahNumber,
-                            sourceId = sourceId,
+                            sourceId = SOURCE_IBN_KATHIR_EN,
                             sourceName = "Tafsir Ibn Kathir (Abridged) - Quran.com API v4",
                             text = cleanText
                         )
@@ -233,7 +335,74 @@ class QuranRepository(
             }
         }
 
+    /**
+     * Downloads and caches an entire Surah's Ibn Kathir (Abridged - English) commentary via Quran.com API v4.
+     */
+    suspend fun downloadSurahIbnKathir(surahNumber: Int): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val entries = mutableListOf<CachedTafsirEntity>()
+            var page = 1
+            var totalPages = 1
+            while (page <= totalPages) {
+                val url = "https://api.quran.com/api/v4/tafsirs/169/by_chapter/$surahNumber?page=$page&per_page=100"
+                val req = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                    val body = resp.body?.string() ?: error("Empty response")
+                    val root = JSONObject(body)
+                    val arr = root.optJSONArray("tafsirs") ?: error("Missing tafsirs array")
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val verseKey = obj.optString("verse_key", "")
+                        val parts = verseKey.split(":")
+                        val sNum = parts.getOrNull(0)?.toIntOrNull() ?: surahNumber
+                        val aNum = parts.getOrNull(1)?.toIntOrNull() ?: continue
+                        val clean = cleanTafsirHtml(obj.optString("text", ""))
+                        if (clean.isNotEmpty()) {
+                            entries.add(
+                                CachedTafsirEntity(
+                                    surahNumber = sNum,
+                                    ayahNumber = aNum,
+                                    sourceId = SOURCE_IBN_KATHIR_EN,
+                                    sourceName = "Tafsir Ibn Kathir (Abridged) - Quran.com API v4",
+                                    text = clean
+                                )
+                            )
+                        }
+                    }
+                    val pagination = root.optJSONObject("pagination")
+                    totalPages = pagination?.optInt("total_pages", 1) ?: 1
+                    page++
+                }
+            }
+            if (entries.isNotEmpty()) {
+                tafsirDao.insertAllTafsirs(entries)
+            }
+            entries.size
+        }.recoverCatching { err ->
+            when (err) {
+                is UnknownHostException -> throw IllegalStateException("Offline: DNS unavailable", err)
+                is SocketTimeoutException -> throw IllegalStateException("Network timeout", err)
+                else -> throw err
+            }
+        }
+    }
+
+    suspend fun deleteCachedIbnKathirSurah(surahNumber: Int) = withContext(Dispatchers.IO) {
+        tafsirDao.deleteCachedSurah(surahNumber, SOURCE_IBN_KATHIR_EN)
+    }
+
+    suspend fun deleteAllCachedIbnKathir() = withContext(Dispatchers.IO) {
+        tafsirDao.deleteCachedSource(SOURCE_IBN_KATHIR_EN)
+    }
+
     companion object {
+        const val SOURCE_IBN_KATHIR_EN = "qurancom.169.ibn_kathir_en"
+        const val SOURCE_MUYASSAR_AR = "ar.muyassar"
+
         internal fun cleanTafsirHtml(rawHtml: String): String {
             return HtmlCompat.fromHtml(rawHtml, HtmlCompat.FROM_HTML_MODE_COMPACT)
                 .toString()

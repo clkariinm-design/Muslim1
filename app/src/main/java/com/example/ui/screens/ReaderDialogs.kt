@@ -1,11 +1,13 @@
 package com.nuur.muslim.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +17,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +41,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,13 +61,217 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nuur.muslim.data.local.AyahEntity
+import com.nuur.muslim.data.local.SurahEntity
 import com.nuur.muslim.data.local.UserSettings
 import com.nuur.muslim.domain.TajweedParser
 import com.nuur.muslim.localization.AppLanguage
 import com.nuur.muslim.localization.AppStrings
+import com.nuur.muslim.ui.components.GoldOrnamentalDivider
+import com.nuur.muslim.ui.components.Muslim1Badge
+import com.nuur.muslim.ui.components.Muslim1Card
+import com.nuur.muslim.ui.components.Muslim1PrimaryButton
 import com.nuur.muslim.ui.theme.AmiriFontFamily
+import com.nuur.muslim.ui.theme.NuurRadius
 import com.nuur.muslim.ui.theme.ReadingTheme
 import com.nuur.muslim.ui.viewmodel.OnlineTafsirState
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun AyahDetailsSheet(
+    ayah: AyahEntity,
+    surah: SurahEntity?,
+    strings: AppStrings,
+    isBookmarked: Boolean,
+    onPlayAyah: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onOpenNote: () -> Unit,
+    onOpenFullTafsir: () -> Unit,
+    onCopyAyah: () -> Unit,
+    onShareAyah: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .testTag("ayah_details_sheet"),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.ayahDetailsTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "${surah?.englishName ?: "Surah ${ayah.surahNumber}"} • ${ayah.surahNumber}:${ayah.numberInSurah}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Muslim1Badge(
+                    text = "#${ayah.globalNumber} / 6236",
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // Structural Metadata Grid
+            val hizbNum = ((ayah.hizbQuarter - 1) / 4) + 1
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MetadataPill("${strings.juzLabel} ${ayah.juz}")
+                MetadataPill("${strings.hizbLabel} $hizbNum")
+                MetadataPill("${strings.pageLabel} ${ayah.page}")
+                MetadataPill("${strings.manzilLabel} ${ayah.manzil}")
+                MetadataPill("${strings.rukuLabel} ${ayah.ruku}")
+                if (ayah.sajdah) MetadataPill(strings.sajdahLabel)
+            }
+
+            // Arabic Verse
+            Muslim1Card(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = ayah.textUthmani,
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 26.sp,
+                        lineHeight = 44.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            // Somali & English Translations
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = strings.somaliTranslation,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(text = ayah.textSomali, style = MaterialTheme.typography.bodyMedium)
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = strings.englishTranslation,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = ayah.textEnglish,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            GoldOrnamentalDivider()
+
+            // Quick Tafsir Preview + Link to Full Tafsir Reader
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = strings.tafsirMuyassarLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = ayah.tafsirMuyassar,
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 18.sp,
+                        lineHeight = 30.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            Muslim1PrimaryButton(
+                text = strings.openFullTafsir,
+                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                onClick = {
+                    onDismiss()
+                    onOpenFullTafsir()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ayah_details_open_full_tafsir")
+            )
+
+            // Quick Study Actions
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(onClick = onPlayAyah, shape = RoundedCornerShape(NuurRadius.pill)) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.playAyah)
+                }
+                OutlinedButton(onClick = onToggleBookmark, shape = RoundedCornerShape(NuurRadius.pill)) {
+                    Icon(
+                        if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.bookmarksTab)
+                }
+                OutlinedButton(onClick = onOpenNote, shape = RoundedCornerShape(NuurRadius.pill)) {
+                    Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.addNote)
+                }
+                OutlinedButton(onClick = onCopyAyah, shape = RoundedCornerShape(NuurRadius.pill)) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.copyAyah)
+                }
+                OutlinedButton(onClick = onShareAyah, shape = RoundedCornerShape(NuurRadius.pill)) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.shareAyah)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun MetadataPill(label: String) {
+    Surface(
+        shape = RoundedCornerShape(NuurRadius.pill),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +281,8 @@ fun TafsirBottomSheet(
     onlineState: OnlineTafsirState,
     onLoadOnline: () -> Unit,
     onDismiss: () -> Unit,
-    onCopyTafsir: (String) -> Unit = {}
+    onCopyTafsir: (String) -> Unit = {},
+    onOpenFullTafsir: (() -> Unit)? = null
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -99,12 +315,27 @@ fun TafsirBottomSheet(
                         }
                         onCopyTafsir(combined)
                     },
+                    shape = RoundedCornerShape(NuurRadius.pill),
                     modifier = Modifier.testTag("copy_tafsir_button")
                 ) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(strings.copyTafsir)
                 }
+            }
+
+            if (onOpenFullTafsir != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Muslim1PrimaryButton(
+                    text = strings.openFullTafsir,
+                    leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                    trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                    onClick = {
+                        onDismiss()
+                        onOpenFullTafsir()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -153,6 +384,7 @@ fun TafsirBottomSheet(
                 OnlineTafsirState.Idle -> {
                     OutlinedButton(
                         onClick = onLoadOnline,
+                        shape = RoundedCornerShape(NuurRadius.pill),
                         modifier = Modifier.testTag("load_online_tafsir_button")
                     ) {
                         Text(strings.loadOnlineTafsir)
@@ -217,6 +449,7 @@ fun NoteEditorDialog(
                     onValueChange = { title = it },
                     label = { Text(strings.noteTitleHint) },
                     singleLine = true,
+                    shape = RoundedCornerShape(NuurRadius.sm),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("note_title_input")
@@ -227,6 +460,7 @@ fun NoteEditorDialog(
                     label = { Text(strings.noteBodyHint) },
                     minLines = 3,
                     maxLines = 6,
+                    shape = RoundedCornerShape(NuurRadius.sm),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("note_body_input")
@@ -237,6 +471,7 @@ fun NoteEditorDialog(
             Button(
                 onClick = { onSave(title, body) },
                 enabled = body.isNotBlank(),
+                shape = RoundedCornerShape(NuurRadius.pill),
                 modifier = Modifier.testTag("note_save_button")
             ) {
                 Text(strings.save)
@@ -271,6 +506,7 @@ fun JumpToAyahDialog(
                     onValueChange = { raw -> input = raw.filter { it.isDigit() } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    shape = RoundedCornerShape(NuurRadius.sm),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("jump_ayah_input")
@@ -284,6 +520,7 @@ fun JumpToAyahDialog(
                     onDismiss()
                 },
                 enabled = parsed != null,
+                shape = RoundedCornerShape(NuurRadius.pill),
                 modifier = Modifier.testTag("jump_ayah_confirm")
             ) {
                 Text(strings.jumpToAyah)

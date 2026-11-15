@@ -35,7 +35,7 @@ enum class AudioRepeatMode(val id: String) {
 
 data class UserSettings(
     val language: AppLanguage = AppLanguage.SOMALI,
-    val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val themeMode: AppThemeMode = AppThemeMode.LIGHT,
     val readingTheme: ReadingTheme = ReadingTheme.DEFAULT,
     val arabicFontSizeSp: Float = 28f,
     val translationFontSizeSp: Float = 15f,
@@ -72,7 +72,16 @@ data class UserSettings(
     val tasbihLabel: String = "سُبْحَانَ ٱللَّهِ",
     val tasbihHapticEnabled: Boolean = true,
     val favoriteAdhkarOrders: Set<Int> = emptySet(),
-    val completedAdhkarToday: Set<Int> = emptySet()
+    val completedAdhkarToday: Set<Int> = emptySet(),
+    val profileDisplayName: String = "",
+    val profileEmail: String = "",
+    val isProfileSignedIn: Boolean = false,
+    val profileJoinedEpochMs: Long = 0L,
+    val lastTafsirSourceId: String = "qurancom.169.ibn_kathir_en",
+    val lastTafsirSurah: Int = 1,
+    val lastTafsirAyah: Int = 1,
+    val tafsirAyahsReadCount: Int = 0,
+    val dailyReminderEnabled: Boolean = false
 ) {
     fun activeLocationDisplayName(): String {
         val label = customLocationLabel?.trim()
@@ -135,6 +144,15 @@ class SettingsRepository(private val context: Context) {
         val TASBIH_HAPTIC = booleanPreferencesKey("tasbih_haptic")
         val FAVORITE_ADHKAR = stringSetPreferencesKey("favorite_adhkar")
         val COMPLETED_ADHKAR_TODAY = stringSetPreferencesKey("completed_adhkar_today")
+        val PROFILE_DISPLAY_NAME = stringPreferencesKey("profile_display_name")
+        val PROFILE_EMAIL = stringPreferencesKey("profile_email")
+        val PROFILE_SIGNED_IN = booleanPreferencesKey("profile_signed_in")
+        val PROFILE_JOINED_EPOCH = longPreferencesKey("profile_joined_epoch")
+        val LAST_TAFSIR_SOURCE = stringPreferencesKey("last_tafsir_source")
+        val LAST_TAFSIR_SURAH = intPreferencesKey("last_tafsir_surah")
+        val LAST_TAFSIR_AYAH = intPreferencesKey("last_tafsir_ayah")
+        val TAFSIR_AYAHS_READ = intPreferencesKey("tafsir_ayahs_read")
+        val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -148,7 +166,7 @@ class SettingsRepository(private val context: Context) {
 
         UserSettings(
             language = AppLanguage.fromCode(prefs[Keys.LANGUAGE] ?: AppLanguage.SOMALI.code),
-            themeMode = AppThemeMode.fromId(prefs[Keys.THEME_MODE] ?: AppThemeMode.DARK.id),
+            themeMode = AppThemeMode.fromId(prefs[Keys.THEME_MODE] ?: AppThemeMode.LIGHT.id),
             readingTheme = ReadingTheme.fromId(prefs[Keys.READING_THEME] ?: ReadingTheme.DEFAULT.id),
             arabicFontSizeSp = (prefs[Keys.ARABIC_FONT_SP] ?: 28f).coerceIn(18f, 44f),
             translationFontSizeSp = (prefs[Keys.TRANSLATION_FONT_SP] ?: 15f).coerceIn(12f, 24f),
@@ -195,7 +213,16 @@ class SettingsRepository(private val context: Context) {
                     .toSet()
             } else {
                 emptySet()
-            }
+            },
+            profileDisplayName = prefs[Keys.PROFILE_DISPLAY_NAME] ?: "",
+            profileEmail = prefs[Keys.PROFILE_EMAIL] ?: "",
+            isProfileSignedIn = prefs[Keys.PROFILE_SIGNED_IN] ?: false,
+            profileJoinedEpochMs = prefs[Keys.PROFILE_JOINED_EPOCH] ?: 0L,
+            lastTafsirSourceId = prefs[Keys.LAST_TAFSIR_SOURCE] ?: "qurancom.169.ibn_kathir_en",
+            lastTafsirSurah = (prefs[Keys.LAST_TAFSIR_SURAH] ?: 1).coerceIn(1, 114),
+            lastTafsirAyah = (prefs[Keys.LAST_TAFSIR_AYAH] ?: 1).coerceAtLeast(1),
+            tafsirAyahsReadCount = prefs[Keys.TAFSIR_AYAHS_READ] ?: 0,
+            dailyReminderEnabled = prefs[Keys.DAILY_REMINDER_ENABLED] ?: false
         )
     }
 
@@ -418,6 +445,40 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.TODAY_EPOCH_DAY] = today
             prefs[Keys.COMPLETED_ADHKAR_TODAY] = current
         }
+    }
+
+    suspend fun saveLocalProfile(displayName: String, email: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PROFILE_DISPLAY_NAME] = displayName.trim()
+            prefs[Keys.PROFILE_EMAIL] = email.trim()
+            prefs[Keys.PROFILE_SIGNED_IN] = true
+            if ((prefs[Keys.PROFILE_JOINED_EPOCH] ?: 0L) <= 0L) {
+                prefs[Keys.PROFILE_JOINED_EPOCH] = System.currentTimeMillis()
+            }
+        }
+    }
+
+    suspend fun signOutLocalProfile() {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PROFILE_SIGNED_IN] = false
+        }
+    }
+
+    suspend fun updateLastTafsir(sourceId: String, surahNumber: Int, ayahNumber: Int, incrementRead: Boolean = true) {
+        context.dataStore.edit { prefs ->
+            val prevSurah = prefs[Keys.LAST_TAFSIR_SURAH] ?: -1
+            val prevAyah = prefs[Keys.LAST_TAFSIR_AYAH] ?: -1
+            prefs[Keys.LAST_TAFSIR_SOURCE] = sourceId
+            prefs[Keys.LAST_TAFSIR_SURAH] = surahNumber.coerceIn(1, 114)
+            prefs[Keys.LAST_TAFSIR_AYAH] = ayahNumber.coerceAtLeast(1)
+            if (incrementRead && (prevSurah != surahNumber || prevAyah != ayahNumber)) {
+                prefs[Keys.TAFSIR_AYAHS_READ] = ((prefs[Keys.TAFSIR_AYAHS_READ] ?: 0) + 1).coerceAtMost(6236)
+            }
+        }
+    }
+
+    suspend fun setDailyReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DAILY_REMINDER_ENABLED] = enabled }
     }
 
     suspend fun restoreFromBackup(

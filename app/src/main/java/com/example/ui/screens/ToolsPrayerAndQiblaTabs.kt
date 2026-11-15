@@ -79,6 +79,10 @@ import com.nuur.muslim.domain.PrayerTimesCalculator
 import com.nuur.muslim.localization.AppStrings
 import com.nuur.muslim.notifications.AdhanPlaybackService
 import com.nuur.muslim.notifications.PrayerReminderScheduler
+import com.nuur.muslim.ui.components.Muslim1Card
+import com.nuur.muslim.ui.theme.GoldPrimary
+import com.nuur.muslim.ui.theme.LocalMuslimColors
+import com.nuur.muslim.ui.theme.NuurRadius
 import com.nuur.muslim.ui.viewmodel.LocationUiStatus
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -164,6 +168,7 @@ internal fun PrayerTimesTab(
 
     var showCityPickerSheet by remember { mutableStateOf(false) }
     val activeLocationName = settings.activeLocationDisplayName()
+    val ext = LocalMuslimColors.current
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -171,9 +176,9 @@ internal fun PrayerTimesTab(
     ) {
         item {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(NuurRadius.md),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -195,77 +200,71 @@ internal fun PrayerTimesTab(
 
         // Next Prayer Live Countdown Card with 1-tap Location Pill
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+            Muslim1Card(
+                containerColor = ext.emeraldBannerBg,
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
             ) {
-                Column(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${strings.nextPrayerLabel}: $nextPrayerName",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = countdown.timeHHmm,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = strings.nextPrayerIn,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = countdown.formattedCountdown,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable { showCityPickerSheet = true }
+                        .testTag("prayer_active_location_pill")
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${strings.nextPrayerLabel}: $nextPrayerName",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = countdown.timeHHmm,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = strings.nextPrayerIn,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = countdown.formattedCountdown,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable { showCityPickerSheet = true }
-                            .testTag("prayer_active_location_pill")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = strings.selectCity,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = activeLocationName,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = strings.selectCity,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = activeLocationName,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -550,80 +549,98 @@ internal fun QiblaTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
-        Text(
-            text = strings.qiblaTitle,
-            style = MaterialTheme.typography.headlineMedium,
-            color = primaryColor
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "${strings.qiblaBearingLabel}: ${"%.1f".format(qiblaBearing)}°",
-            style = MaterialTheme.typography.titleMedium
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    tint = primaryColor,
-                    modifier = Modifier.size(15.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings.qiblaTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = primaryColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = settings.activeLocationDisplayName(),
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "${strings.qiblaBearingLabel}: ${"%.1f".format(qiblaBearing)}°",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = primaryColor,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = settings.activeLocationDisplayName(),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        Box(modifier = Modifier.size(196.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val radius = size.minDimension / 2f - 10f
+                val radius = size.minDimension / 2f - 8f
                 val center = Offset(size.width / 2f, size.height / 2f)
                 drawCircle(color = surfaceColor, radius = radius, center = center)
                 drawCircle(
                     color = primaryColor,
                     radius = radius,
                     center = center,
-                    style = Stroke(width = 6f)
+                    style = Stroke(width = 5f)
+                )
+                drawCircle(
+                    color = GoldPrimary.copy(alpha = 0.4f),
+                    radius = radius - 8f,
+                    center = center,
+                    style = Stroke(width = 2f)
                 )
                 rotate(dialRotation, pivot = center) {
                     drawLine(
                         color = onSurface.copy(alpha = 0.6f),
-                        start = Offset(center.x, center.y - radius + 8f),
-                        end = Offset(center.x, center.y - radius + 24f),
-                        strokeWidth = 5f
+                        start = Offset(center.x, center.y - radius + 6f),
+                        end = Offset(center.x, center.y - radius + 20f),
+                        strokeWidth = 4f
                     )
                     rotate(qiblaBearing.toFloat(), pivot = center) {
                         val arrow = Path().apply {
-                            moveTo(center.x, center.y - radius + 24f)
-                            lineTo(center.x - 14f, center.y + 16f)
-                            lineTo(center.x + 14f, center.y + 16f)
+                            moveTo(center.x, center.y - radius + 18f)
+                            lineTo(center.x - 12f, center.y + 14f)
+                            lineTo(center.x + 12f, center.y + 14f)
                             close()
                         }
                         drawPath(arrow, color = primaryColor)
                     }
                 }
-                drawCircle(color = primaryColor, radius = 10f, center = center)
+                drawCircle(color = primaryColor, radius = 8f, center = center)
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         if (isAligned) {
             Surface(
                 shape = RoundedCornerShape(50),
@@ -631,21 +648,23 @@ internal fun QiblaTab(
             ) {
                 Text(
                     text = strings.qiblaAligned,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     color = primaryColor,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
         } else if (!hasCompassSensor || deviceAzimuth == null) {
             Text(
                 text = strings.sensorUnavailableNote,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = if (isLowAccuracy) {
